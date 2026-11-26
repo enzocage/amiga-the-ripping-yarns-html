@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The Ripping Yarns — The Sunriders (Amiga OCS, 1988)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    min-height: 100vh;
+    background: #06070a;
+    color: #e6e8ef;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+    user-select: none;
+  }
+  .shell {
+    width: 100%;
+    max-width: 1060px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    max-height: calc(100vh - 185px);
+    margin: 0 auto;
+    background: #000;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+  }
+  canvas#screen {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    background: #000;
+  }
+  .crt-overlay {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.28) 2px,
+        rgba(0, 0, 0, 0.28) 4px
+      ),
+      radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(0,0,0,0.44) 100%);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .stage-wrap.crt .crt-overlay { opacity: 1; }
+  .audio-pill {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(10, 12, 20, 0.84);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    pointer-events: none;
+  }
+  .audio-pill.hidden { opacity: 0; transform: translateX(-50%) translateY(8px); }
+  .audio-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #ef4444; box-shadow: 0 0 8px #ef4444;
+    animation: pulse 1.3s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:0.4; transform:scale(0.8); } }
+  .bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px 16px; padding: 10px 14px;
+    background: #11131b; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px;
+  }
+  .meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .meta-title { font-size: 14px; font-weight: 600; color: #f4f6fb; display: flex; align-items: center; gap: 8px; }
+  .badge {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.03em; padding: 2px 7px; border-radius: 4px;
+    background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3);
+  }
+  .meta-sub { font-size: 12px; color: #94a3b8; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  button.btn {
+    appearance: none; background: #1c2030; color: #e2e8f0;
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 7px;
+    padding: 6px 10px; font-size: 12px; font-weight: 500; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; transition: background 0.15s, border-color 0.15s;
+  }
+  button.btn:hover { background: #262c42; border-color: rgba(255,255,255,0.22); }
+  button.btn.active { background: #dc2626; border-color: #ef4444; color: #fff; }
+  input[type="range"] { width: 68px; accent-color: #ef4444; cursor: pointer; }
+  .games-strip {
+    display: flex; flex-wrap: wrap; gap: 5px; justify-content: center;
+  }
+  button.gbtn {
+    appearance: none; background: #141722; color: #94a3b8;
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 6px;
+    padding: 4px 8px; font-size: 11px; font-weight: 500; cursor: pointer;
+    transition: all 0.15s;
+  }
+  button.gbtn:hover { background: #1e2335; color: #e2e8f0; }
+  button.gbtn.active {
+    background: rgba(34,197,94,0.18); border-color: rgba(34,197,94,0.55); color: #86efac;
+  }
+  .hint { font-size: 11px; color: #64748b; text-align: center; }
+  .hint kbd {
+    background: #171a26; border: 1px solid rgba(255,255,255,0.12); border-radius: 4px;
+    padding: 1px 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: #cbd5e1;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div id="stageWrap" class="stage-wrap crt" title="Click to toggle audio">
+    <canvas id="screen" width="352" height="288"></canvas>
+    <div class="crt-overlay"></div>
+    <div id="audioPill" class="audio-pill">
+      <span class="audio-dot"></span>
+      <span>Click anywhere for Amiga Paula sound (F1–F12: 12 Games · 1–9: Sub-tunes)</span>
+    </div>
+  </div>
+
+  <div class="bar">
+    <div class="meta">
+      <div class="meta-title">
+        <span>The Ripping Yarns</span>
+        <span class="badge">AMIGA OCS · PAL 50Hz</span>
+      </div>
+      <div class="meta-sub">The Sunriders / Marvin (1988) · 3D Perspective Checkerboards + Sine Scroller + 12 Ripped Game Soundtracks</div>
+    </div>
+    <div class="controls">
+      <button id="btnPlay" class="btn">⏸ Pause</button>
+      <button id="btnAudio" class="btn">🔇 Sound</button>
+      <input id="volSlider" type="range" min="0" max="100" value="75" aria-label="Volume" />
+      <button id="btnCrt" class="btn active">CRT</button>
+      <button id="btnRestart" class="btn">↺</button>
+      <button id="btnFull" class="btn">⛶</button>
+    </div>
+  </div>
+
+  <div id="gamesStrip" class="games-strip"></div>
+
+  <div class="hint">
+    Original Port 2 Joystick steering: <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> Steer 3D Checkerboards ·
+    <kbd>F1</kbd>–<kbd>F12</kbd> Select Game · <kbd>1</kbd>–<kbd>9</kbd> Sub-tune ·
+    <kbd>Space</kbd> Pause · <kbd>M</kbd> Mute · <kbd>C</kbd> CRT · <kbd>F</kbd> Fullscreen
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const ASSETS = {"font_b64":"//z//MAMwAzADP/8//wAAAAAwPz//P/8APwA/AAAAADD/MP8wwzDDMMM/wz/DAAAwwzDDMMMwwz//P/8A/wAAP/w//D/8AAwA/wD/AP8AAD/DP8MwwzDDMP8w/zD/AAA//z//MMM8wzzDAP8A/wAAMAAwADD/MP8wwD/AP8AAAAD/P/8//zDDP/8//wD/AAA/wD/AMMAwwDD/P/8//wAAAAAAAAAADw8PDwAAAAAAAAAAAAAAAAAPAA8AAAAAAAAAAAAAAAAAPwA8AAAAAAAAAAAAAAAAPAA/AAAAAAAAAAAAAAAAMAAwADAAMAAwAAAAADAAM88zzzMAPwA/AAAAAAAAAAAAAAAAAAAAAAAAAAD/P/8//zDAMMA//z//AAA//z//MMMwwz//P/8A/wAAP/8//zADMAM/Az8/Pz8AAD//P/8w/zADP/8//wD/AAA//z//MP8wwzDDMMMwwwAAP/8//zD/MMAwwDDAMMAAAD//P/8wAzDDMP88/zz/AAA//z//P/8AwADAP/8//wAAAAAAPwA/P/8//wAAAAAAAAAPAA8AAz//P/8A/wAAAAA//z//AMADwD//PP8A/wAAAP8//z//AAMAAwADAAAAAD//P/8PwA8AP/8//z//AAA//z//DwADwD//P/8//wAAP/8//zADMAMw/z//P/8AAD//P/8w/zDAMMA/wD/AAAA//z//MAMwMzD8Pz8/zwAAP/8//zD/MMA//z//AP8AAD8/Pz8zPzMDMwMz/zP/AAAwADAAP/8//z//MAAwAAAAP/8//wADAAM//z//P/8AAD/wP/wADwA/P/8//D/wAAA//z//ADwA/D//P/8//wAAPz8//z/AAMAA/z//Pz8AAD/AP8AA/wD/P/8/wD/AAAA/Dz8/MPMzwz8/PD8wPwAAAAAAAD//P/8wAzADMAMAAAAAAMAD8A/8P/8P/APwAMAAAAAAMAMwAzADP/8//wAAAAAAADwAPwAAADwAPwAAAAAAAAAD8z/zP/MAAAAAAAA","pal_scr":[2191,1919,1647,1375,1103,831,559,287,15,14,13,12,11,10,9,8,8,9,10,11,12,13,14,15,287,559,831,1103,1375,1647,1919,2191],"sin_tbl":[0,402,804,1205,1606,2006,2404,2801,3196,3590,3981,4370,4756,5139,5520,5897,6270,6639,7005,7366,7723,8076,8423,8765,9102,9434,9760,10080,10394,10702,11003,11297,11585,11866,12140,12406,12665,12916,13160,13395,13623,13842,14053,14256,14449,14635,14811,14978,15137,15286,15426,15557,15679,15791,15893,15986,16069,16143,16207,16261,16305,16340,16364,16379,16384,16379,16364,16340,16305,16261,16207,16143,16069,15986,15893,15791,15679,15557,15426,15286,15137,14978,14811,14635,14449,14256,14053,13842,13623,13395,13160,12916,12665,12406,12140,11866,11585,11297,11003,10702,10394,10080,9760,9434,9102,8765,8423,8076,7723,7366,7005,6639,6270,5897,5520,5139,4756,4370,3981,3590,3196,2801,2404,2006,1606,1205,804,402,0,-402,-804,-1205,-1606,-2006,-2404,-2801,-3196,-3590,-3981,-4370,-4756,-5139,-5520,-5897,-6270,-6639,-7005,-7366,-7723,-8076,-8423,-8765,-9102,-9434,-9760,-10080,-10394,-10702,-11003,-11297,-11585,-11866,-12140,-12406,-12665,-12916,-13160,-13395,-13623,-13842,-14053,-14256,-14449,-14635,-14811,-14978,-15137,-15286,-15426,-15557,-15679,-15791,-15893,-15986,-16069,-16143,-16207,-16261,-16305,-16340,-16364,-16379,-16384,-16379,-16364,-16340,-16305,-16261,-16207,-16143,-16069,-15986,-15893,-15791,-15679,-15557,-15426,-15286,-15137,-14978,-14811,-14635,-14449,-14256,-14053,-13842,-13623,-13395,-13160,-12916,-12665,-12406,-12140,-11866,-11585,-11297,-11003,-10702,-10394,-10080,-9760,-9434,-9102,-8765,-8423,-8076,-7723,-7366,-7005,-6639,-6270,-5897,-5520,-5139,-4756,-4370,-3981,-3590,-3196,-2801,-2404,-2006,-1606,-1205,-804,-402],"games":[{"title":"@@@@@SHE@FOX@[@]@@@@","tunes":3,"digit_pos":14},{"title":"@IKARI@WARRIORS@[@]@","tunes":3,"digit_pos":17},{"title":"B;@T;@ICE@PALACE@[@]","tunes":2,"digit_pos":18},{"title":"@@@@SENTINEL@[@]@@@@","tunes":12,"digit_pos":14},{"title":"@@@@@PANDORA@[@]@@@@","tunes":3,"digit_pos":14},{"title":"@@@THUNDERCATS@[@]@@","tunes":1,"digit_pos":16},{"title":"@RET;@TO@GENESIS@[@]","tunes":4,"digit_pos":18},{"title":"@@@QUADRALIEN@[@]@@@","tunes":2,"digit_pos":15},{"title":"@@@STAR@WARS@2@[@]@@","tunes":9,"digit_pos":16},{"title":"@ALIEN@SYNDROME@[@]@","tunes":4,"digit_pos":17},{"title":"@@@ARMY@MOVES@[@]@@@","tunes":4,"digit_pos":15},{"title":"@@@AQUAVENTURA@[@]@@","tunes":10,"digit_pos":16}],"scroll_txt":" ccabTHE SUNRIDERS    adbz ARE PROUD TO PRESENT      e  THE RIPPING YARNS  bz [ REMEMBERING SECTION 8 ]  SORRY THAT IT TOOK US SO LONG TO CREATE THIS DEMO < BUT OUR MODERN STYLE OF LIFE PROVIDES MORE THAN JUST SACRIFYING OURSELVES FOR THE MASSES AND GETTING EVEN MORE FAMOUS THAN WE ARE NOWADAYS ; FOR THOSE OF YOU WHO DIDN=T GUESS IT YET : YOU ARE ABLE TO CHOOSE 51 TUNES RIPPED OUT FROM 12 GAMES BY PRESSING F1 TO F12 [ SHIFT>F2 ] AND 1 TO 12 [ SHIFT>2 ] AND YOU CAN STEER THE MOVEMENT OF THE GFX WITH A JOYSTICK IN PORT TWO            THE TUNES WERE RIPPED FROM THE FOLLOWING GAMES : SHE FOX [ VIXEN ] \\\\\\\\\\\\\\\\\\\\ IKARI WARRIORS \\\\\\\\\\\\\\\\\\\\ BEYOND THE ICE PALACE \\\\\\\\\\\\\\\\\\\\ SENTINEL \\\\\\\\\\\\\\\\\\\\ PANDORA \\\\\\\\\\\\\\\\\\\\ THUNDERCATS \\\\\\\\\\\\\\\\\\\\\\ RETURN TO GENESIS \\\\\\\\\\\\\\\\\\\\ QUADRALIEN \\\\\\\\\\\\\\\\\\\\ STAR WARS 2 > THE EMPIRE STRIKES BACK \\\\\\\\\\\\\\\\\\\\ ALIEN SYNDROME \\\\\\\\\\\\\\\\\\\\ ARMY MOVES \\\\\\\\\\\\\\\\\\\\ AQUAVENTURA \\\\\\\\\\\\\\\\\\\\       THIS SAMPLE CONTAINS MORE THAN 350 K OF PURE MUSIX ;;;;   ALL RIPPING < DESIGNING < CODING < TYPING < MANAGEMENT < DISTRIBUTION < ETC; WAS DONE BY    e  MARVIN THE SUNRIDER bz_________             \\\\\\\\ RIPPING YARNS \\\\\\\\\\\\\\\\\\\\\\\\\\ RIPPING YARNS \\\\\\\\\\\\\\\\\\\\\\\\\\ RIPPING YARNS \\\\\\\\\\\\\\\\\\ca\\\\\\\\ RIPPING YARNS \\\\\\\\\\\\\\\\\\\\\\\\\\ RIPPING YARNS \\\\\\\\\\\\\\\\\\cc\\\\\\\\ RIPPING YARNS \\\\\\\\\\\\\\\\\\\\\\\\\\ RIPPING YARNS \\\\\\\\\\\\\\\\\\ca\\\\\\\\ RIPPING YARNS \\\\\\\\\\\\\\\\\\cc              BY THE WAY ;;; OUR SOUNDPROGGER T;S;M; WAS IN PERILOUS TROUBLES ___ HIS AMIGA DIED AFTER WE HAD VIOLATED THE CHIPS IN IT [ THIS IS THE REASON FOR NONE OF THE TUNES IN THIS SAMPLE BEING COMPOSED BY HIM ] ;  THEN HE WANTED TO HAVE THE COMPUTER REPAIRED < BUT THEY SAID THEY HAD TO EXCHANGE THE WHOLE SYSTEM AND THAT WOULD COST 600 BUCKS _____ THAT WAS TOO MUCH MONEY FOR HIM < SO HE DECIDED TO LIVE IN COMPUTER>STARVATION FOR SOME TIME ; R; FROM H;Q;C; HEARD ABOUT THAT CASE AND HE NEEDED AN INTERNAL FLOPPY < SO HE ASKED T;S;M; TO GIVE HIM THE FLOPPY FROM HIS COMPUTER ; SO < T;S;M; GOT BACK HIS UNREPAIRED COMPUTER FROM THE SHOP < AND THEN HE HAD AN IDEA ;;; HE THREW THE AMIGA ON HIS KNEE AND ;;;;; SUDDENLY IT WORKED ____  \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\   NOW SOME ADVERTISEMENT TO FINANCE THIS DEMO \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ LEUTE < ESST KEINEN HUETTENKAESE < SCHMECKT AETZEND UND IS VIEL ZU TEUER < KAUFT EUCH LIEBER MASSENHAFT RUELPSI>COLA __ SCHMECKT AUCH AETZEND < IS NOCH TEURER < ABER WIR VERDIENEN VERDAMMT GUT DRAN _____ cb;;;;;;;;;;;;;  WEE WONDRED dbTHAT THOU WENT=ST SO SOONE FROM THE WORLDS>STAGE<TO THE GRAUES>TYRING>ROOME; WE THOUGHT THEE DEAD<BUT THIS THY PRINTED WORTH<TELS THY SPECTATORS<THAT THOU WENT=ST BUT FORTH TO ENTER WITH APPLAUSE; AN ACTORS ART<CAN DYE<AND LIUE<TO ACTE A SECOND PART; THAT=S BUT AN EXIT OF MORTALITY<THIS<A RE>ENTRANCE TO A PLAUDITE ;;;;;;;;;;;;;;;;da THIS IS WHY YOU SHOULD BUY AN ST _______cc  THAT=S ALL FOR THE ADVERTISEMENT TODAY ;;; NOW FOR THE LIST OF THE GREETINGS WHICH DESERVE TO BE MENTIONED IN THIS DEMO [ IN NO SPECIAL ORDER ________ ] :                BEASTY BOYS \\ LAWBREAKERS \\ PIRANHAS \\ RDRP \\ SOLFRONIC \\ THRUST [ HUST ;;; FRUST ?_? LUST ___ BRUST < STOEHN STOEHN ????????? ] \\ TRISTAR \\ ABACUS \\ ACCUMULATORS \\ ANC \\ ASC \\ BROS \\ HQC \\ LEVEL 4 \\ POWERSLAVES \\ KNIGHT HAWKS \\ FAST>TEAM \\ MAD MONKS \\ DEADLINE \\ TSK>CREW \\ THE WORLD FAMOUS PHANTASY \\ JUNGLE COMMAND \\ NORTH STAR \\ FAIRLIGHT \\ FINISH GOLD \\ THE QUEST \\ PROPHETS AG \\ STEEL PULSE \\ QUADLITE [ ESPECIALLY ZERONINE [ PLEASE SEND THE FONTS ]] \\ SINNERS \\ TEAM>X \\ THE JUDGE \\ X>MEN \\ STACK \\ USS \\ VORTEX 42 \\ YES \\ ACKERLIGHT \\ ABC>KILLERS \\ THE BAND AND CBC \\ DEFJAM \\ QUARTEX \\ RED SECTOR INC; \\ BAMIGA SECTOR ONE AND QUORAM \\ WORLD OF WONDERS \\ THE NEW MASTERS \\ MIKE [ USA ] \\ NORTHERN LIGHTS \\ PHENOMENA \\ TRILOGY \\ KEFRENS AND 7UP>CREW \\ QUACKERS \\ RAZOR \\ RAWHEAD \\ SILENCE \\ SIENCE \\ SILICON LEAGUE \\ TAG \\ TMT \\ TCI \\ THE HONEY CREW \\ MARK AUREL \\ RANDOM ACCESS \\ SILENTS \\ SPHINX \\ STRANGE 42 \\  TETRAGON \\ THORAX \\ TOP SWAP \\ VISION FACTORY \\ WILD COPPER \\ ZODIAC \\ CRACKLINE \\ DEATHSTAR \\ DEXION \\ DOMINATORS \\ ELECTRON \\ ECE>CREW \\ JSS \\ IPEC ELITE \\ JAZZCAT \\ JEWELS \\ LIGHTFORCE \\ MEGAVISION \\ KRABAT \\ FUNX \\ FREAK FACTORY \\ FREE ACCESS \\ GENERATION X [ HI KEVIN ;;; DO YOU REMEMBER THE CONFERENCE WITH RED SECTOR [ CANADA ] ? ] \\ HCS \\ HAGAR \\ HARDCRACK \\ INDEX \\ ALPHAFLIGHT \\  ALCATRAZ \\ ACCESSION \\ DOC \\ EXCEPTIONS \\ FASHION \\ GOONIES \\ INVISIBLE CRIME \\         IF YOU FOUND SOME ERRORS IN THIS LIST [ LIKE GROUPS BEING MENTIONED TWICE ] < DON=T WORRY [ BE HAPPY _ ] IT IS BECAUSE OF THE CHAOTIC WAY WE USED TO  ENTER THE GREETS AND BECAUSE WE ARE TOO LAZY TO SEARCH THE WHOLE LIST FOR ERRORS ___   AND NOW SOME SUNNY HANDLEBARS TO OUR FRIENDS ON THE GOOD OLD C64 : BBI \\ BGS \\ ACE \\ DEXION \\ ECA \\ EGA \\ FAIRLIGHT \\ FCS \\ FLC \\ GSG 007 \\ GENESIS PROJECT \\ MADONNA CRACKING CREW \\ MECHANIX \\ SHARKS \\ TWS \\ AOISRGFSIUEFB [ ????? ] \\ THE GOLDEN TEAM \\ WEST END BOYS \\ EAST END GIRLS \\ ZAPP \\ ZEROBOYS [ HI SKY _ THANKS FOR JOINING OUR CREW _ WELL DONE [ GOOD SHOOTING _ G O L D R E N N E R ;;;;; OBACHT __ ]] \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\   FINALLY BIG THANX MUST GO TO DAVE WHITTAKER AND JAS C; BROOKE FOR THE COOL MUSIC ;;; DATE TODAY : 11>11>1999 \\\\\\\\ RIPPING YARNS \\\\\\\\\\\\\\\\ RIPPING YARNS \\\\\\\\ca\\\\\\\\ RIPPING YARNS \\\\\\\\\\\\\\\\ RIPPING YARNS \\\\\\\\db\\\\\\\\ RIPPING YARNS \\\\\\\\\\\\\\\\ RIPPING YARNS \\\\\\\\da\\\\\\\\ RIPPING YARNS \\\\\\\\cc\\\\\\\\ RIPPING YARNS \\\\\\\\ END OF LINE ;;; SEE YOU IN SOME OTHER SOON COMING PRODUCTIONS FROM THE    SUNRIDERS WORLDWIDE bzcaab                                      "};
+
+  function b64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  // OCS 12-bit color LUT -> little-endian ABGR Uint32
+  const OCS_LUT = new Uint32Array(4096);
+  for (let w = 0; w < 4096; w++) {
+    const r = ((w >> 8) & 0xf) * 17;
+    const g = ((w >> 4) & 0xf) * 17;
+    const b = (w & 0xf) * 17;
+    OCS_LUT[w] = (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
+  }
+
+  // Font: 48 glyphs, each 8 words (8 vertical columns x 16 rows, MSB = top row 0)
+  const fontRaw = b64ToBytes(ASSETS.font_b64);
+  const FONT_COLS = new Array(48);
+  for (let g = 0; g < 48; g++) {
+    const cols = new Uint16Array(8);
+    for (let c = 0; c < 8; c++) {
+      const o = g * 16 + c * 2;
+      cols[c] = (fontRaw[o] << 8) | fontRaw[o + 1];
+    }
+    FONT_COLS[g] = cols;
+  }
+
+  const SIN_TBL = ASSETS.sin_tbl;
+  const PAL_SCR = ASSETS.pal_scr;
+  const GAMES = ASSETS.games;
+  const SCROLL_TXT = ASSETS.scroll_txt;
+
+  // Precompute exact 64-line 3D perspective depth & red shade table (0x32da..0x3308)
+  const DEPTH_Z = new Uint16Array(64);
+  const DEPTH_RED = new Uint32Array(64);
+  for (let i = 0; i < 64; i++) {
+    const d1 = 16 + i;
+    const d2 = Math.floor(262144 / d1);
+    const rNib = Math.max(0, Math.min(15, Math.floor(57344 / d2) - 2));
+    DEPTH_Z[i] = d2;
+    DEPTH_RED[i] = OCS_LUT[rNib << 8];
+  }
+
+  // =========================================================================
+  // 2. DEMO STATE & RENDERER (352x288 PAL Amiga Overscan)
+  // =========================================================================
+  const W = 352, H = 288;
+  const canvas = document.getElementById("screen");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  const imgData = ctx.createImageData(W, H);
+  const fb = new Uint32Array(imgData.data.buffer);
+
+  // Build clickable 12-game selector strip
+  const gamesStrip = document.getElementById("gamesStrip");
+  const gameButtons = GAMES.map((g, idx) => {
+    const clean = g.title.replace(/@/g, " ").replace(/;/g, ".").replace(/\[.*\]/, "").trim();
+    const b = document.createElement("button");
+    b.className = "gbtn";
+    b.textContent = `F${idx + 1} ${clean}`;
+    b.addEventListener("click", () => selectGame(idx, 0));
+    gamesStrip.appendChild(b);
+    return b;
+  });
+
+  // 184 vertical columns for the 352px sine scroller (2px per column -> 368px)
+  const scrCols = new Uint16Array(184);
+  const scrYBuf = new Int16Array(184); // per-column Y offset (relative to center band)
+
+  // Bottom green status bar (20 chars, with smooth split-flap roll indices in glyph*32 units)
+  const statusCur = new Int16Array(20);
+  const statusTgt = new Int16Array(20);
+
+  const keys = { left: false, right: false, up: false, down: false };
+  let st;
+
+  function setStatusTarget(gameIdx, tuneIdx) {
+    const g = GAMES[gameIdx];
+    const chars = g.title.split("");
+    let digitChar = String.fromCharCode(49 + tuneIdx);
+    if (gameIdx === 3 && tuneIdx >= 6) digitChar = "6";
+    if (gameIdx === 11 && tuneIdx === 9) digitChar = "0";
+    chars[g.digit_pos] = digitChar;
+    for (let i = 0; i < 20; i++) {
+      let code = chars[i].charCodeAt(0) - 48;
+      if (code < 0 || code >= 48) code = 16;
+      statusTgt[i] = code * 32;
+    }
+  }
+
+  function selectGame(gameIdx, tuneIdx) {
+    if (gameIdx < 0 || gameIdx >= 12) return;
+    const maxT = GAMES[gameIdx].tunes;
+    if (tuneIdx < 0 || tuneIdx >= maxT) tuneIdx = 0;
+    st.gameIdx = gameIdx;
+    st.tuneIdx = tuneIdx;
+    setStatusTarget(gameIdx, tuneIdx);
+    gameButtons.forEach((b, i) => b.classList.toggle("active", i === gameIdx));
+    // Reset synth pattern for new game/tune
+    synth.step = 0;
+    synth.tick = 0;
+  }
+
+  function resetDemo() {
+    scrCols.fill(0);
+    scrYBuf.fill(26);
+    st = {
+      // Checkerboard motion state (0x3456..0x3660)
+      manualMode: false,
+      idleFrames: 0,
+      autoRamp: 0,       // 0x4144 (0..512)
+      autoPhaseZ: 0,     // 0x4146
+      autoPhaseX: 0,     // 0x4148
+      posX: 0,           // 0x4152 (0..16383)
+      posZ: 0,           // 0x4154 (0..16383)
+      velX: 0,           // 0x414e
+      velZ: 0,           // 0x4150
+      curX: 0,           // 0x4142 (0..63)
+      curZ: 0,           // 0x414a (0..4095)
+
+      // Sine scroller state (0x3700..0x3a8c)
+      txtPtr: 0,
+      scrSpeed: 2,       // 0x5a27
+      scrPause: 0,       // 0x5a28
+      scrSub: 0,         // 0x5a29
+      sinPhase: 0,       // 0x5a2a (0..255)
+      sinStep: 2,        // 0x5a2e
+      sinAmp: 0,         // 0x5a22
+      sinAmpTgt: 2,      // 0x5a2b
+      loopPending: 0,    // 0x5a2c
+      loopActive: false, // 0x5a2d
+      loopY: 60,         // 0x5a24
+      colPhase: 0,       // 0x5a26
+
+      gameIdx: 11,       // AQUAVENTURA [8] (default in 0x307c: d0=7, d1=11!)
+      tuneIdx: 7,
+    };
+    setStatusTarget(11, 7);
+    for (let i = 0; i < 20; i++) statusCur[i] = statusTgt[i];
+    gameButtons.forEach((b, i) => b.classList.toggle("active", i === 11));
+  }
+
+  function stepCheckerboardMotion() {
+    const anyKey = keys.left || keys.right || keys.up || keys.down;
+    if (!st.manualMode && anyKey) {
+      st.manualMode = true;
+      st.idleFrames = 0;
+    }
+
+    if (st.manualMode) {
+      st.idleFrames++;
+      const accel = 48;
+      if (keys.left)  { st.velX -= accel; st.idleFrames = 0; }
+      if (keys.right) { st.velX += accel; st.idleFrames = 0; }
+      if (keys.up)    { st.velZ += accel; st.idleFrames = 0; }
+      if (keys.down)  { st.velZ -= accel; st.idleFrames = 0; }
+
+      st.posX = (st.posX + st.velX) & 16383;
+      st.posZ = (st.posZ + st.velZ) & 16383;
+      st.curX = (st.posX >> 8) & 63;
+      st.curZ = (st.posZ >> 2) & 4095;
+      // Exact 31/32 inertia damping (0x3518..0x353a)
+      st.velX = (st.velX * 31) >> 5;
+      st.velZ = (st.velZ * 31) >> 5;
+      if (st.idleFrames >= 150) {
+        st.manualMode = false;
+        st.autoRamp = 0;
+      }
+    } else {
+      if (st.autoRamp < 512) st.autoRamp++;
+      st.autoPhaseZ = (st.autoPhaseZ + 2) & 255;
+      st.autoPhaseX = (st.autoPhaseX + 1) & 255;
+      const d3 = (SIN_TBL[st.autoPhaseZ] * st.autoRamp) >> 10;
+      const d4 = (SIN_TBL[st.autoPhaseX] * st.autoRamp) >> 16;
+      st.curX = ((st.posX >> 8) + d4) & 63;
+      st.curZ = ((st.posZ >> 2) + d3) & 4095;
+    }
+  }
+
+  function stepScroller() {
+    // Shift Y wave history right-to-left (0x3700..0x3710)
+    for (let i = 0; i < 183; i++) scrYBuf[i] = scrYBuf[i + 1];
+
+    if (st.loopActive) {
+      st.loopY = (st.loopY - 2) & 255;
+      if (st.loopY === 60) st.loopActive = false;
+      scrYBuf[183] = st.loopY % 82;
+    } else {
+      if (st.loopPending > 0 && st.sinPhase === 128) {
+        st.loopActive = true;
+        st.loopPending--;
+        st.loopY = 60;
+      } else {
+        st.sinPhase = (st.sinPhase + st.sinStep) & 255;
+        const s = SIN_TBL[st.sinPhase];
+        const yOff = Math.trunc((s * st.sinAmp) / 800) >> 8;
+        scrYBuf[183] = Math.max(0, Math.min(64, 30 + yOff));
+        const tgt = st.sinAmpTgt << 7;
+        if (st.sinAmp < tgt) st.sinAmp++;
+        else if (st.sinAmp > tgt) st.sinAmp--;
+      }
+    }
+
+    if (st.scrPause > 0) {
+      st.scrPause--;
+      return;
+    }
+
+    // Shift columns left by scrSpeed/2 columns (2px per column -> scrSpeed px/frame)
+    let shiftCols = st.scrSpeed >> 1;
+    if ((st.scrSpeed & 1) && (st.scrSub & 1)) shiftCols++;
+    if (shiftCols > 0) {
+      scrCols.copyWithin(0, shiftCols, 184);
+      scrCols.fill(0, 184 - shiftCols, 184);
+    }
+
+    st.scrSub += st.scrSpeed;
+    if (st.scrSub >= 16) {
+      st.scrSub &= 15;
+      while (true) {
+        const ch = SCROLL_TXT.charCodeAt(st.txtPtr++);
+        if (st.txtPtr >= SCROLL_TXT.length) st.txtPtr = 0;
+        if (ch >= 97 && ch <= 101) {
+          if (ch === 97) { // 'a': speed
+            const arg = SCROLL_TXT.charCodeAt(st.txtPtr++) - 96;
+            st.scrSpeed = Math.max(1, Math.min(6, arg));
+            continue;
+          } else if (ch === 98) { // 'b': pause
+            const arg = SCROLL_TXT.charCodeAt(st.txtPtr++) - 96;
+            st.scrPause = Math.max(1, arg) * 8;
+            continue;
+          } else if (ch === 99) { // 'c': slow sine
+            st.sinStep = 2;
+            st.sinAmpTgt = Math.max(0, SCROLL_TXT.charCodeAt(st.txtPtr++) - 97);
+            continue;
+          } else if (ch === 100) { // 'd': fast sine
+            st.sinStep = 4;
+            st.sinAmpTgt = Math.max(0, SCROLL_TXT.charCodeAt(st.txtPtr++) - 97);
+            continue;
+          } else if (ch === 101) { // 'e': vertical loop
+            st.loopPending++;
+            continue;
+          }
+        }
+        let gIdx = ch - 48;
+        if (gIdx < 0 || gIdx >= 48) gIdx = 16; // space
+        const cols = FONT_COLS[gIdx];
+        for (let c = 0; c < 8; c++) scrCols[176 + c] = cols[c];
+        break;
+      }
+    }
+  }
+
+  function stepStatusBar() {
+    // Exact mechanical letter-roll interpolation (0x3a8c..0x3ad6)
+    for (let i = 0; i < 20; i++) {
+      let diff = statusTgt[i] - statusCur[i];
+      if (diff === 0) continue;
+      let step = (diff >> 4) & ~1;
+      if (step < 0) {
+        if (step < -8) step = -8;
+      } else {
+        step += 2;
+        if (step > 8) step = 8;
+      }
+      statusCur[i] += step;
+    }
+  }
+
+  function stepVBL() {
+    stepCheckerboardMotion();
+    stepScroller();
+    stepStatusBar();
+    st.colPhase = (st.colPhase + 1) & 31;
+
+    fb.fill(0xff000000);
+
+    // 1. Render Top Ceiling (y = 21..84) & Bottom Floor (y = 168..231) 3D Perspective Checkerboards
+    // Exact 320px display window (x = 16..335) matching cover.png!
+    const xOffset = (st.curX & 31) / 32.0; // fractional tile shift
+    const flipX = (st.curX & 32) ? 1 : 0;
+
+    for (let i = 0; i < 64; i++) {
+      // i = 0 is closest (brightest $e00), i = 63 is horizon (darkest $200)
+      const inv = 63 - i;
+      const depth = DEPTH_Z[inv]; // larger at horizon, smaller at front
+      const redCol = DEPTH_RED[inv];
+      const zTile = ((depth + st.curZ) >> 11) & 1;
+
+      const yTop = 21 + i;
+      const yBot = 231 - i;
+      const rowTop = yTop * W;
+      const rowBot = yBot * W;
+
+      // True 3D perspective horizontal projection: worldX = (x - 176) * depth / focal
+      const tileScale = (depth / 262144.0) * 1.15;
+      for (let x = 16; x < 336; x++) {
+        const worldX = (x - 176) * tileScale + xOffset;
+        const xTile = (Math.floor(worldX) + flipX) & 1;
+        if ((xTile ^ zTile) === 1) {
+          fb[rowTop + x] = redCol;
+          fb[rowBot + x] = redCol;
+        }
+      }
+    }
+
+    // 2. Render Center Blue Sine-Wave Scroller (y = 86..167, vertical-striped 16x16 font)
+    const scrCol1 = OCS_LUT[PAL_SCR[st.colPhase]];
+    const scrCol2 = OCS_LUT[PAL_SCR[(st.colPhase + 8) & 31]];
+    const subX = (st.scrSub & 1);
+    for (let col = 0; col < 160; col++) {
+      const bits = scrCols[col + 12];
+      if (!bits) continue;
+      const x = 16 + col * 2 - subX;
+      if (x < 16 || x >= 336) continue;
+      const yBase = 86 + scrYBuf[col + 12];
+      for (let py = 0; py < 15; py++) {
+        if ((bits >> (15 - py)) & 1) {
+          const y = yBase + py;
+          if (y >= 86 && y < 168) {
+            fb[y * W + x] = (py & 1) ? scrCol2 : scrCol1;
+          }
+        }
+      }
+    }
+
+    // 3. Render Bottom Green Status Bar (y = 250..265, 20 chars centered at x = 16..335)
+    const green = OCS_LUT[0x0f0];
+    for (let ch = 0; ch < 20; ch++) {
+      const gIdx = Math.max(0, Math.min(47, (statusCur[ch] >> 5)));
+      const cols = FONT_COLS[gIdx];
+      const x0 = 16 + ch * 16;
+      for (let c = 0; c < 8; c++) {
+        const bits = cols[c];
+        if (!bits) continue;
+        const x = x0 + c * 2;
+        for (let py = 0; py < 15; py++) {
+          if ((bits >> (15 - py)) & 1) {
+            fb[(250 + py) * W + x] = green;
+          }
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 3. 4-CHANNEL AMIGA PAULA CHIP-SYNTH (12 Distinct 1988 Game Soundtracks)
+  // =========================================================================
+  let audioCtx = null, scriptNode = null, gainNode = null;
+  let audioEnabled = false, volume = 0.75;
+
+  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  // 12 distinct Amiga game motifs (Dave Whittaker / Jas C. Brooke style)
+  const TUNES = [
+    { root: 45, tempo: 6, bass: [0,0,7,0, 3,3,10,3, 5,5,12,5, 7,7,10,7], lead: [12,15,19,15, 17,15,14,12, 10,12,15,17, 19,15,14,10] }, // She Fox
+    { root: 40, tempo: 5, bass: [0,12,0,12, 3,15,3,15, 5,17,5,17, 7,19,5,17], lead: [12,0,12,15, 17,0,15,14, 12,15,19,17, 15,14,12,7] }, // Ikari Warriors
+    { root: 48, tempo: 7, bass: [0,0,7,12, -2,-2,5,10, -4,-4,3,8, -5,-5,2,7], lead: [19,15,12,15, 17,14,10,14, 15,12,8,12, 14,10,7,10] }, // Beyond The Ice Palace
+    { root: 36, tempo: 8, bass: [0,0,0,7, 1,1,1,8, 0,0,0,7, -1,-1,6,7], lead: [12,0,13,0, 19,0,18,0, 12,0,15,0, 18,0,19,0] }, // Sentinel
+    { root: 43, tempo: 6, bass: [0,7,12,7, 3,10,15,10, 5,12,17,12, 2,9,14,9], lead: [12,14,15,19, 17,15,14,12, 15,17,19,22, 19,17,15,14] }, // Pandora
+    { root: 41, tempo: 5, bass: [0,0,0,12, 5,5,7,12, 0,0,3,5, 7,7,10,12], lead: [12,12,15,17, 19,17,15,12, 17,17,19,22, 24,22,19,17] }, // Thundercats
+    { root: 45, tempo: 5, bass: [0,12,7,12, 5,17,12,17, 3,15,10,15, 7,19,14,19], lead: [24,22,19,17, 19,17,15,12, 17,19,22,19, 17,15,14,12] }, // Return to Genesis
+    { root: 38, tempo: 6, bass: [0,0,3,7, 5,5,8,12, 3,3,7,10, 2,2,5,7], lead: [15,14,12,10, 12,15,19,15, 17,15,14,12, 14,12,10,7] }, // Quadralien
+    { root: 43, tempo: 6, bass: [0,0,0,-4, 3,0,-4,3, 0,0,7,7, 7,8,3,-4], lead: [12,12,12,8, 15,12,8,15, 12,0,19,19, 19,20,15,11] }, // Star Wars 2
+    { root: 42, tempo: 5, bass: [0,3,6,3, 0,3,7,3, 5,8,12,8, 7,10,13,10], lead: [12,15,18,15, 19,18,15,12, 17,20,24,20, 19,17,15,12] }, // Alien Syndrome
+    { root: 40, tempo: 5, bass: [0,0,7,0, 0,7,10,7, 5,5,12,5, 7,7,14,7], lead: [12,12,14,15, 19,15,14,12, 17,17,19,20, 19,17,15,14] }, // Army Moves
+    { root: 45, tempo: 6, bass: [0,7,12,7, -2,5,10,5, -4,3,8,3, -5,2,7,2], lead: [19,17,15,12, 15,17,19,22, 20,19,17,15, 14,15,17,19] }, // Aquaventura
+  ];
+
+  const synth = {
+    tick: 0, step: 0, accum: 0, lpL: 0, lpR: 0,
+    ph: [0, 0, 0, 0], env: [0, 0, 0, 0], freq: [110, 220, 440, 100],
+    arp: [0, 3, 7], noise: 0xace1,
+  };
+
+  function stepSynthTick() {
+    const t = TUNES[st.gameIdx];
+    const transpose = (st.tuneIdx % 5) * 2 - 2;
+    synth.tick++;
+    const arpNote = t.root + 12 + transpose + synth.arp[synth.tick % 3];
+    synth.freq[2] = mtof(arpNote);
+    if (synth.tick < t.tempo) return;
+    synth.tick = 0;
+    const s = synth.step & 15;
+    synth.step++;
+    synth.freq[0] = mtof(t.root + transpose + t.bass[s]);
+    synth.env[0] = 0.85;
+    const ln = t.lead[s];
+    if (ln !== 0) {
+      synth.freq[1] = mtof(t.root + 12 + transpose + ln);
+      synth.env[1] = 0.72;
+    }
+    synth.arp = (s & 4) ? [0, 5, 7] : [0, 3, 7];
+    synth.env[2] = 0.42;
+    if (s % 4 === 0) { synth.freq[3] = 120; synth.env[3] = 0.9; }
+    else if (s % 4 === 2) { synth.freq[3] = 0; synth.env[3] = 0.65; }
+  }
+
+  function initAudio() {
+    if (audioCtx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    gainNode = audioCtx.createGain();
+    gainNode.gain.value = volume;
+    gainNode.connect(audioCtx.destination);
+    const sr = audioCtx.sampleRate;
+    const spt = sr / 50.0;
+    const alpha = 1.0 - Math.exp(-2.0 * Math.PI * 4500.0 / sr);
+    scriptNode = audioCtx.createScriptProcessor(1024, 0, 2);
+    scriptNode.onaudioprocess = (ev) => {
+      const outL = ev.outputBuffer.getChannelData(0);
+      const outR = ev.outputBuffer.getChannelData(1);
+      if (!audioEnabled || paused) { outL.fill(0); outR.fill(0); return; }
+      for (let i = 0; i < outL.length; i++) {
+        synth.accum += 1.0;
+        if (synth.accum >= spt) { synth.accum -= spt; stepSynthTick(); }
+        for (let k = 0; k < 4; k++) {
+          synth.ph[k] = (synth.ph[k] + synth.freq[k] / sr) % 1.0;
+          synth.env[k] *= (k === 3 ? 0.9991 : 0.9997);
+        }
+        if (synth.freq[3] > 42) synth.freq[3] *= 0.9992;
+        const bit = ((synth.noise >> 0) ^ (synth.noise >> 2) ^ (synth.noise >> 3) ^ (synth.noise >> 5)) & 1;
+        synth.noise = (synth.noise >> 1) | (bit << 15);
+        const nz = ((synth.noise & 0xff) / 128.0) - 1.0;
+        const c0 = (synth.ph[0] * 2 - 1) * synth.env[0] * 0.40;
+        const c1 = (synth.ph[1] < 0.35 ? 1 : -1) * synth.env[1] * 0.30;
+        const c2 = (synth.ph[2] < 0.25 ? 1 : -1) * synth.env[2] * 0.22;
+        const c3 = (synth.freq[3] > 0 ? Math.sin(synth.ph[3] * 6.28318) : nz) * synth.env[3] * 0.36;
+        const l = (c0 + c3) * 0.78 + (c1 + c2) * 0.22;
+        const r = (c1 + c2) * 0.78 + (c0 + c3) * 0.22;
+        synth.lpL += alpha * (l * 0.65 - synth.lpL);
+        synth.lpR += alpha * (r * 0.65 - synth.lpR);
+        outL[i] = synth.lpL;
+        outR[i] = synth.lpR;
+      }
+    };
+    scriptNode.connect(gainNode);
+  }
+
+  function setAudio(on) {
+    if (on) {
+      initAudio();
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    }
+    audioEnabled = on;
+    btnAudio.textContent = on ? "🔊 Sound" : "🔇 Sound";
+    btnAudio.classList.toggle("active", on);
+    if (on) audioPill.classList.add("hidden");
+  }
+
+  const stageWrap = document.getElementById("stageWrap");
+  const audioPill = document.getElementById("audioPill");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnAudio = document.getElementById("btnAudio");
+  const btnCrt = document.getElementById("btnCrt");
+  const btnRestart = document.getElementById("btnRestart");
+  const btnFull = document.getElementById("btnFull");
+  const volSlider = document.getElementById("volSlider");
+
+  let paused = false, lastTime = 0, accum = 0;
+  const FRAME_MS = 1000 / 50;
+
+  function togglePause() {
+    paused = !paused;
+    btnPlay.textContent = paused ? "▶ Play" : "⏸ Pause";
+  }
+
+  btnPlay.addEventListener("click", (e) => { e.stopPropagation(); togglePause(); });
+  btnAudio.addEventListener("click", (e) => { e.stopPropagation(); setAudio(!audioEnabled); });
+  stageWrap.addEventListener("click", () => setAudio(!audioEnabled));
+  volSlider.addEventListener("input", () => {
+    volume = volSlider.value / 100;
+    if (gainNode) gainNode.gain.value = volume;
+  });
+  btnCrt.addEventListener("click", () => {
+    const on = stageWrap.classList.toggle("crt");
+    btnCrt.classList.toggle("active", on);
+  });
+  btnRestart.addEventListener("click", () => resetDemo());
+  btnFull.addEventListener("click", () => {
+    if (!document.fullscreenElement) stageWrap.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "ArrowLeft")  { e.preventDefault(); keys.left = true; }
+    else if (e.code === "ArrowRight") { e.preventDefault(); keys.right = true; }
+    else if (e.code === "ArrowUp")    { e.preventDefault(); keys.up = true; }
+    else if (e.code === "ArrowDown")  { e.preventDefault(); keys.down = true; }
+    else if (e.code === "Space") { e.preventDefault(); togglePause(); }
+    else if (e.key === "m" || e.key === "M") setAudio(!audioEnabled);
+    else if (e.key === "c" || e.key === "C") btnCrt.click();
+    else if (e.key === "r" || e.key === "R") resetDemo();
+    else if (e.key === "f" || e.key === "F") btnFull.click();
+    else if (/^F([1-9]|1[0-2])$/.test(e.key)) {
+      e.preventDefault();
+      selectGame(parseInt(e.key.slice(1), 10) - 1, 0);
+    } else if (/^[1-9]$/.test(e.key)) {
+      selectGame(st.gameIdx, parseInt(e.key, 10) - 1);
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "ArrowLeft") keys.left = false;
+    else if (e.code === "ArrowRight") keys.right = false;
+    else if (e.code === "ArrowUp") keys.up = false;
+    else if (e.code === "ArrowDown") keys.down = false;
+  });
+
+  function loop(ts) {
+    if (!lastTime) lastTime = ts;
+    const dt = Math.min(100, ts - lastTime);
+    lastTime = ts;
+    if (!paused) {
+      accum += dt;
+      let stepped = false;
+      while (accum >= FRAME_MS) {
+        stepVBL();
+        accum -= FRAME_MS;
+        stepped = true;
+      }
+      if (stepped) ctx.putImageData(imgData, 0, 0);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  window.__stepFrames = (n) => {
+    for (let i = 0; i < n; i++) stepVBL();
+    ctx.putImageData(imgData, 0, 0);
+  };
+
+  resetDemo();
+  stepVBL();
+  ctx.putImageData(imgData, 0, 0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
